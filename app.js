@@ -147,17 +147,26 @@ function applyTheme(isDark) {
     themeBtn.title = isDark ? "Switch to light mode" : "Switch to dark mode";
     themeBtn.setAttribute("aria-label", themeBtn.title);
 
-    localStorage.setItem("skycast-theme", isDark ? "dark" : "light");
+    document.querySelector('meta[name="theme-color"]').content = isDark ? "#000000" : "#f4f7fc";
 
     if (chartData) {
         requestAnimationFrame(drawChart);
     }
 }
 
-applyTheme(localStorage.getItem("skycast-theme") === "dark");
+const savedTheme = localStorage.getItem("skycast-theme");
+
+applyTheme(
+    savedTheme
+        ? savedTheme === "dark"
+        : window.matchMedia("(prefers-color-scheme: dark)").matches
+);
 
 themeBtn.addEventListener("click", () => {
-    applyTheme(!document.body.classList.contains("dark"));
+    const isDark = !document.body.classList.contains("dark");
+
+    applyTheme(isDark);
+    localStorage.setItem("skycast-theme", isDark ? "dark" : "light");
 });
 
 /* ---------- TEMPERATURE UNIT ---------- */
