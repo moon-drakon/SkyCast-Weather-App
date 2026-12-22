@@ -7,7 +7,7 @@
     --card: #ffffff;
     --card-soft: #f8faff;
     --text: #17243b;
-    --muted: #8490a4;
+    --muted: #5f6b80;
     --border: #e8edf5;
     --blue: #4388f5;
     --purple: #8064e9;
@@ -752,11 +752,18 @@ body:not(.dark) .hero.weather-thunder p {
 }
 
 .chart-labels {
-    display: flex;
-    justify-content: space-between;
+    position: relative;
+    height: 1.4em;
     color: var(--muted);
     font-size: .68rem;
     margin-top: 5px;
+}
+
+.chart-labels span {
+    position: absolute;
+    left: calc(24px + (100% - 44px) * var(--position));
+    transform: translateX(-50%);
+    white-space: nowrap;
 }
 
 /* HOURLY */
@@ -1139,7 +1146,6 @@ body.dark .hero.weather-thunder {
 
     .highlights-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .forecast-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .hourly-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
 @media (max-width: 650px) {

@@ -620,7 +620,7 @@ function renderHighlights(data) {
         {
             icon: "☀️",
             name: "UV Index",
-            value: daily.uv_index_max[0],
+            value: daily.uv_index_max[0]?.toFixed(1) ?? "--",
             detail: "Today's maximum UV"
         },
         {
@@ -638,7 +638,7 @@ function renderHighlights(data) {
         {
             icon: "👁️",
             name: "Visibility",
-            value: hourly.visibility[index] !== undefined
+            value: hourly.visibility[index] != null
                 ? `${(hourly.visibility[index] / 1000).toFixed(1)} km`
                 : "--",
             detail: "Estimated visibility"
@@ -762,8 +762,14 @@ function prepareChart(data) {
         `${displayTemp(Math.min(...values))} / ${displayTemp(Math.max(...values))}`;
 
     $("chartLabels").innerHTML = chartData.times
-        .filter((_, i) => i % 4 === 0)
-        .map(time => `<span>${formatTime(time)}</span>`)
+        .map((time, i) => {
+            if (i % 4 !== 0) return "";
+
+            const position = i / Math.max(chartData.times.length - 1, 1);
+            const label = new Date(time).toLocaleTimeString([], { hour: "numeric" });
+
+            return `<span style="--position:${position}">${label}</span>`;
+        })
         .join("");
 
     requestAnimationFrame(drawChart);
