@@ -155,17 +155,27 @@ themeBtn.addEventListener("click", () => {
 
 /* ---------- TEMPERATURE UNIT ---------- */
 
-$("unitBtn").addEventListener("click", () => {
-    currentUnit = currentUnit === "celsius" ? "fahrenheit" : "celsius";
-
+function applyUnit(unit) {
+    const isCelsius = unit !== "fahrenheit";
     const unitBtn = $("unitBtn");
-    unitBtn.textContent = currentUnit === "celsius" ? "°C" : "°F";
-    unitBtn.title = currentUnit === "celsius" ? "Switch to Fahrenheit" : "Switch to Celsius";
+
+    currentUnit = isCelsius ? "celsius" : "fahrenheit";
+
+    unitBtn.textContent = isCelsius ? "°C" : "°F";
+    unitBtn.title = isCelsius ? "Switch to Fahrenheit" : "Switch to Celsius";
     unitBtn.setAttribute("aria-label", unitBtn.title);
+
+    localStorage.setItem("skycast-unit", currentUnit);
 
     if (currentWeather) {
         renderDashboard(currentWeather);
     }
+}
+
+applyUnit(localStorage.getItem("skycast-unit"));
+
+$("unitBtn").addEventListener("click", () => {
+    applyUnit(currentUnit === "celsius" ? "fahrenheit" : "celsius");
 });
 
 /* ---------- API REQUESTS ---------- */
