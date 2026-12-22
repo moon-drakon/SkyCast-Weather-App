@@ -2,6 +2,10 @@
 
 SkyCast is a responsive weather dashboard that provides real-time weather information and forecasts for cities around the world.
 
+## Live Preview
+
+https://moon-drakon.github.io/SkyCast-Weather-App/
+
 ## Features
 
 - Search weather by city name, with suggestions for places that share a name.
