@@ -729,7 +729,7 @@ body:not(.dark) .hero.weather-thunder p {
 /* CHART */
 
 .chart-panel {
-    grid-column: span 7;
+    grid-column: 1 / -1;
     padding: 22px;
     min-width: 0;
 }
@@ -768,13 +768,14 @@ body:not(.dark) .hero.weather-thunder p {
 
 /* HOURLY */
 
+#chartHeading,
 #hourlyHeading {
-    grid-column: span 5;
+    grid-column: 1 / -1;
     align-self: end;
 }
 
 .hourly-grid {
-    grid-column: span 5;
+    grid-column: 1 / -1;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 9px;
@@ -1128,6 +1129,13 @@ body.dark .hero.weather-thunder {
 }
 
 /* RESPONSIVE */
+
+@media (min-width: 1051px) {
+    #chartHeading { grid-area: 3 / 1 / auto / span 7; }
+    #hourlyHeading { grid-area: 3 / 8 / auto / span 5; }
+    .chart-panel { grid-area: 4 / 1 / auto / span 7; }
+    .hourly-grid { grid-area: 4 / 8 / auto / span 5; }
+}
 
 @media (max-width: 1050px) {
     #dashboard { grid-template-columns: repeat(6, minmax(0, 1fr)); }
