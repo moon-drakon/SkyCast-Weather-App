@@ -499,6 +499,7 @@ body:not(.dark) .hero.weather-thunder p {
 
 #dashboard {
     display: grid;
+    scroll-margin-top: 95px;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 17px;
     padding-bottom: 55px;
