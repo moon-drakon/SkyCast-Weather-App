@@ -63,6 +63,10 @@
                 aria-label="Search for a city"
                 placeholder="Search city, e.g. Dhaka, London..."
                 autocomplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="suggestions"
                 required
             >
 
@@ -70,6 +74,8 @@
                 <span id="searchSpinner" class="loading-spinner hidden" aria-hidden="true"></span>
                 <span id="searchBtnText">Search</span>
             </button>
+
+            <ul id="suggestions" class="suggestions hidden" role="listbox" aria-label="City suggestions"></ul>
         </form>
 
         <div class="search-extra">

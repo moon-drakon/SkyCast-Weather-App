@@ -303,6 +303,7 @@ body:not(.dark) .hero.weather-thunder p {
 .search-section { margin-bottom: 32px; }
 
 .search-box {
+    position: relative;
     max-width: 780px;
     display: flex;
     align-items: center;
@@ -364,6 +365,35 @@ body:not(.dark) .hero.weather-thunder p {
     cursor: progress;
     transform: none;
     box-shadow: none;
+}
+
+/* CITY SUGGESTIONS */
+
+.suggestions {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 10;
+    padding: 6px;
+    list-style: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+}
+
+.suggestion {
+    padding: 11px 13px;
+    border-radius: 9px;
+    font-size: .88rem;
+    cursor: pointer;
+}
+
+.suggestion:hover,
+.suggestion[aria-selected="true"] {
+    background: var(--card-soft);
+    color: var(--blue);
 }
 
 /* LOADING SPINNER */

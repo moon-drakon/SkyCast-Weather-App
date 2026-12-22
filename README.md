@@ -4,7 +4,7 @@ SkyCast is a responsive weather dashboard that provides real-time weather inform
 
 ## Features
 
-- Search weather by city name.
+- Search weather by city name, with suggestions for places that share a name.
 - Get current temperature and weather conditions.
 - Display humidity, wind speed, and atmospheric pressure.
 - View hourly and 7-day weather forecasts.

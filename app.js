@@ -188,16 +188,32 @@ async function fetchJson(url, errorMessage) {
 
 /* ---------- GEOCODING ---------- */
 
-async function getCoordinates(city) {
-    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
+async function findCities(query, count) {
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=${count}&language=en&format=json`;
 
     const data = await fetchJson(url, "Could not search for this city.");
 
-    if (!data.results || data.results.length === 0) {
+    return (data.results || []).map(result => ({
+        name: result.name,
+        region: result.admin1 || "",
+        country: result.country || "",
+        latitude: result.latitude,
+        longitude: result.longitude
+    }));
+}
+
+async function getCoordinates(city) {
+    const [location] = await findCities(city, 1);
+
+    if (!location) {
         throw new Error("City not found. Please try another city.");
     }
 
-    return data.results[0];
+    return location;
+}
+
+function locationLabel({ name, region, country }) {
+    return [name, region === name ? "" : region, country].filter(Boolean).join(", ");
 }
 
 /* ---------- WEATHER API ---------- */
@@ -241,24 +257,32 @@ $("f").addEventListener("submit", async (event) => {
 
     const city = $("q").value.trim();
 
+    closeSuggestions();
+
     if (city) {
         await searchCity(city);
     }
 });
 
 async function searchCity(city) {
-    const loaded = await loadDashboard(async () => {
-        const result = await getCoordinates(city);
+    const loaded = await loadDashboard(
+        () => getCoordinates(city),
+        "Searching weather information..."
+    );
 
-        return {
-            name: result.name,
-            country: result.country || "",
-            latitude: result.latitude,
-            longitude: result.longitude
-        };
-    }, "Searching weather information...");
+    if (loaded) saveRecentCity(currentLocation);
+}
 
-    if (loaded) saveRecentCity(currentLocation.name);
+async function openCity(location) {
+    $("q").value = location.name;
+    closeSuggestions();
+
+    const loaded = await loadDashboard(
+        async () => location,
+        "Loading weather information..."
+    );
+
+    if (loaded) saveRecentCity(location);
 }
 
 async function loadDashboard(resolveLocation, message) {
@@ -305,6 +329,108 @@ async function loadDashboard(resolveLocation, message) {
         if (!isStale()) setLoading(false);
     }
 }
+
+/* ---------- CITY SUGGESTIONS ---------- */
+
+let suggestions = [];
+let activeSuggestion = -1;
+let suggestionTimer = null;
+let suggestionRequestId = 0;
+
+function closeSuggestions() {
+    clearTimeout(suggestionTimer);
+    suggestionRequestId++;
+    suggestions = [];
+    renderSuggestions();
+}
+
+function renderSuggestions() {
+    activeSuggestion = -1;
+
+    $("suggestions").replaceChildren(...suggestions.map((location, index) => {
+        const option = document.createElement("li");
+
+        option.id = `suggestion-${index}`;
+        option.className = "suggestion";
+        option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", "false");
+        option.textContent = locationLabel(location);
+
+        return option;
+    }));
+
+    $("suggestions").classList.toggle("hidden", suggestions.length === 0);
+    $("q").setAttribute("aria-expanded", String(suggestions.length > 0));
+    $("q").removeAttribute("aria-activedescendant");
+}
+
+function highlightSuggestion(index) {
+    activeSuggestion = index;
+
+    [...$("suggestions").children].forEach((option, i) => {
+        option.setAttribute("aria-selected", String(i === index));
+    });
+
+    $("q").setAttribute("aria-activedescendant", `suggestion-${index}`);
+}
+
+async function loadSuggestions(query) {
+    const requestId = ++suggestionRequestId;
+
+    try {
+        const cities = await findCities(query, 6);
+
+        if (requestId !== suggestionRequestId) return;
+
+        const labels = cities.map(locationLabel);
+
+        suggestions = cities.filter((_, i) => labels.indexOf(labels[i]) === i);
+    } catch (error) {
+        if (requestId !== suggestionRequestId) return;
+
+        suggestions = [];
+    }
+
+    renderSuggestions();
+}
+
+$("q").addEventListener("input", () => {
+    const query = $("q").value.trim();
+
+    closeSuggestions();
+
+    if (query.length >= 2) {
+        suggestionTimer = setTimeout(() => loadSuggestions(query), 250);
+    }
+});
+
+$("q").addEventListener("keydown", event => {
+    if (suggestions.length === 0) return;
+
+    if (event.key === "ArrowDown") {
+        event.preventDefault();
+        highlightSuggestion((activeSuggestion + 1) % suggestions.length);
+    } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        highlightSuggestion(activeSuggestion <= 0 ? suggestions.length - 1 : activeSuggestion - 1);
+    } else if (event.key === "Enter" && activeSuggestion >= 0) {
+        event.preventDefault();
+        openCity(suggestions[activeSuggestion]);
+    } else if (event.key === "Escape") {
+        event.preventDefault();
+        closeSuggestions();
+    }
+});
+
+$("q").addEventListener("blur", closeSuggestions);
+
+$("suggestions").addEventListener("mousedown", event => event.preventDefault());
+
+$("suggestions").addEventListener("click", event => {
+    const index = [...$("suggestions").children].indexOf(event.target);
+
+    if (index >= 0) openCity(suggestions[index]);
+});
 
 /* ---------- LOADING SPINNER ---------- */
 
@@ -361,7 +487,7 @@ function renderDashboard(data) {
     prepareChart(data);
 
     $("dashboardTitle").textContent =
-        [currentLocation.name, currentLocation.country].filter(Boolean).join(", ");
+        locationLabel(currentLocation);
 }
 
 /* ---------- SUNRISE & SUNSET ---------- */
@@ -741,37 +867,52 @@ window.addEventListener("resize", () => {
 
 /* ---------- RECENT CITIES ---------- */
 
-function saveRecentCity(city) {
-    let cities = JSON.parse(localStorage.getItem("skycast-recent") || "[]");
+function getRecentCities() {
+    try {
+        const cities = JSON.parse(localStorage.getItem("skycast-recent"));
 
-    cities = cities.filter(item => item.toLowerCase() !== city.toLowerCase());
-    cities.unshift(city);
-    cities = cities.slice(0, 5);
+        return Array.isArray(cities)
+            ? cities.map(city => typeof city === "string" ? { name: city } : city)
+            : [];
+    } catch (error) {
+        return [];
+    }
+}
 
-    localStorage.setItem("skycast-recent", JSON.stringify(cities));
+function saveRecentCity(location) {
+    const label = locationLabel(location);
+    const cities = getRecentCities().filter(city =>
+        locationLabel(city) !== label &&
+        (city.latitude !== undefined || city.name !== location.name)
+    );
+
+    localStorage.setItem(
+        "skycast-recent",
+        JSON.stringify([location, ...cities].slice(0, 5))
+    );
 
     renderRecentCities();
 }
 
 function renderRecentCities() {
-    const cities = JSON.parse(localStorage.getItem("skycast-recent") || "[]");
+    const cities = getRecentCities();
 
     $("recentRow").classList.toggle("hidden", cities.length === 0);
 
-    $("recentCities").innerHTML = cities.map(city => `
-        <button class="city-chip" data-recent="${encodeURIComponent(city)}">
-            ${city}
-        </button>
-    `).join("");
+    $("recentCities").replaceChildren(...cities.map(city => {
+        const button = document.createElement("button");
+
+        button.className = "city-chip";
+        button.textContent = city.name;
+        button.title = locationLabel(city);
+        button.addEventListener("click", () => {
+            if (city.latitude === undefined) searchCity(city.name);
+            else openCity(city);
+        });
+
+        return button;
+    }));
 }
-
-$("recentCities").addEventListener("click", event => {
-    const button = event.target.closest("[data-recent]");
-
-    if (button) {
-        searchCity(decodeURIComponent(button.dataset.recent));
-    }
-});
 
 renderRecentCities();
 
