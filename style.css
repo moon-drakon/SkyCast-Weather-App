@@ -867,12 +867,11 @@ body:not(.dark) .hero.weather-thunder p {
 /* AIR QUALITY */
 
 #airHeading {
-    grid-column: span 4;
-    align-self: end;
+    grid-column: 1 / -1;
 }
 
 .air-card {
-    grid-column: span 8;
+    grid-column: 1 / -1;
     padding: 22px;
 }
 
