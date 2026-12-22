@@ -109,6 +109,13 @@ function formatDay(value, options = { weekday: "short" }) {
     );
 }
 
+function getCurrentHourIndex(data) {
+    const currentHour = data.current.time.slice(0, 13);
+    const index = data.hourly.time.findIndex(time => time.startsWith(currentHour));
+
+    return Math.max(index, 0);
+}
+
 function displayTemp(value) {
     if (value === null || value === undefined || !Number.isFinite(Number(value))) {
         return "--°";
@@ -543,33 +550,30 @@ function renderSun(data) {
 /* ---------- HOURLY FORECAST ---------- */
 
 function renderHourly(data) {
-    const hourly = data.hourly;
-    const currentTime = new Date(data.current.time);
-
-    let startIndex = hourly.time.findIndex(
-        time => new Date(time) >= currentTime
-    );
-
-    if (startIndex < 0) startIndex = 0;
+    const { current, hourly } = data;
+    const startIndex = getCurrentHourIndex(data);
 
     const container = $("hourly");
     container.innerHTML = "";
 
     for (let i = startIndex; i < Math.min(startIndex + 8, hourly.time.length); i++) {
-        const info = weatherInfo(hourly.weather_code[i]);
+        const isNow = i === startIndex;
+        const info = weatherInfo(isNow ? current.weather_code : hourly.weather_code[i]);
+        const temperature = isNow ? current.temperature_2m : hourly.temperature_2m[i];
+        const rainChance = hourly.precipitation_probability[i + 1] ?? 0;
 
         const card = document.createElement("div");
         card.className = "hour-card";
 
-        const timeLabel = i === startIndex
+        const timeLabel = isNow
             ? "Now"
             : formatTime(hourly.time[i]);
 
         card.innerHTML = `
             <div class="hour-time">${timeLabel}</div>
             <div class="hour-icon">${info[1]}</div>
-            <strong>${displayTemp(hourly.temperature_2m[i])}</strong>
-            <div class="hour-time">💧 ${hourly.precipitation_probability[i] ?? 0}%</div>
+            <strong>${displayTemp(temperature)}</strong>
+            <div class="hour-time">💧 ${rainChance}%</div>
         `;
 
         container.appendChild(card);
@@ -583,13 +587,7 @@ function renderHighlights(data) {
     const hourly = data.hourly;
     const daily = data.daily;
 
-    const currentTime = new Date(current.time);
-
-    let index = hourly.time.findIndex(
-        time => new Date(time) >= currentTime
-    );
-
-    if (index < 0) index = 0;
+    const index = getCurrentHourIndex(data);
 
     const values = [
         {
@@ -625,7 +623,7 @@ function renderHighlights(data) {
         {
             icon: "🌧️",
             name: "Rain Chance",
-            value: `${hourly.precipitation_probability[index] ?? 0}%`,
+            value: `${hourly.precipitation_probability[index + 1] ?? 0}%`,
             detail: "Next hourly probability"
         },
         {
@@ -742,13 +740,7 @@ function renderForecast(data) {
 
 function prepareChart(data) {
     const hourly = data.hourly;
-    const currentTime = new Date(data.current.time);
-
-    let startIndex = hourly.time.findIndex(
-        time => new Date(time) >= currentTime
-    );
-
-    if (startIndex < 0) startIndex = 0;
+    const startIndex = getCurrentHourIndex(data);
 
     chartData = {
         times: hourly.time.slice(startIndex, startIndex + 24),
